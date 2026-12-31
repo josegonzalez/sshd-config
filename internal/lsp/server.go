@@ -522,4 +522,3 @@ func (s *Server) showMessage(msg string) {
 }
 
 func fileURI(path string) string { return string(uri.File(path)) }
-

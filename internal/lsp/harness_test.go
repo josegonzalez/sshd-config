@@ -4,7 +4,6 @@ import (
 	"context"
 	"io"
 	"log"
-	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -26,7 +25,7 @@ type testClient struct {
 	s      *Server
 	conn   jsonrpc2.Conn
 	code   chan int
-	pipe   net.Conn
+	pipe   io.Closer
 	notify chan struct{}
 
 	mu        sync.Mutex
@@ -73,7 +72,7 @@ func newClient(t *testing.T, o clientOpts) *testClient {
 	if o.setup != nil {
 		o.setup(s)
 	}
-	a, b := net.Pipe()
+	a, b := bufferedPipe()
 	c := &testClient{
 		t: t, s: s, code: make(chan int, 1), pipe: b, notify: make(chan struct{}, 1),
 		diags: map[string][]protocol.Diagnostic{}, versions: map[string]int32{}, refreshes: map[string]int{},
@@ -369,3 +368,63 @@ func tempDir(t *testing.T) string {
 }
 
 func protocolURI(u string) uri.URI { return uri.URI(u) }
+
+// pipeEnd is one direction of a buffered in-memory pipe: writes never
+// block, like an OS pipe with room to spare. net.Pipe is unbuffered, which
+// deadlocks when both read loops write at once.
+type pipeEnd struct {
+	mu     sync.Mutex
+	cond   *sync.Cond
+	buf    []byte
+	closed bool
+}
+
+func newPipeEnd() *pipeEnd {
+	p := &pipeEnd{}
+	p.cond = sync.NewCond(&p.mu)
+	return p
+}
+
+func (p *pipeEnd) write(b []byte) (int, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.closed {
+		return 0, io.ErrClosedPipe
+	}
+	p.buf = append(p.buf, b...)
+	p.cond.Broadcast()
+	return len(b), nil
+}
+
+func (p *pipeEnd) read(b []byte) (int, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for len(p.buf) == 0 && !p.closed {
+		p.cond.Wait()
+	}
+	if len(p.buf) == 0 {
+		return 0, io.EOF
+	}
+	n := copy(b, p.buf)
+	p.buf = p.buf[n:]
+	return n, nil
+}
+
+func (p *pipeEnd) close() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.closed = true
+	p.cond.Broadcast()
+}
+
+// duplex is one side of a pair of pipeEnds.
+type duplex struct{ in, out *pipeEnd }
+
+func (d duplex) Read(b []byte) (int, error)  { return d.in.read(b) }
+func (d duplex) Write(b []byte) (int, error) { return d.out.write(b) }
+func (d duplex) Close() error                { d.in.close(); d.out.close(); return nil }
+
+func bufferedPipe() (duplex, duplex) {
+	ab, ba := newPipeEnd(), newPipeEnd()
+	return duplex{in: ba, out: ab}, duplex{in: ab, out: ba}
+}
