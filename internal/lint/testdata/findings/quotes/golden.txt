@@ -1,0 +1,2 @@
+sshd_config:1: error: Banner: invalid quotes
+sshd_config:2: error: AllowUsers: invalid quotes

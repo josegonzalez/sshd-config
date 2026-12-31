@@ -1,0 +1,8 @@
+Match User=backup
+  X11Forwarding no
+Match Bogus x
+  X11Forwarding no
+Match all User x
+  X11Forwarding no
+Match User
+  X11Forwarding no

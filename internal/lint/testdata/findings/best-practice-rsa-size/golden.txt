@@ -1,0 +1,1 @@
+sshd_config:1: warning: best practice: RequiredRSASize should be at least 3072, got 2048

@@ -1,0 +1,1 @@
+sshd_config:1: warning: StreamLocalBindMask: sshd reads "0888" as 0000 and ignores the rest

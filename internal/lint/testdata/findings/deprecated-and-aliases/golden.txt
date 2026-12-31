@@ -1,0 +1,5 @@
+sshd_config:1: warning: Protocol is ignored by sshd; remove it
+sshd_config:2: warning: UsePrivilegeSeparation is deprecated and ignored by sshd; remove it
+sshd_config:3: warning: ChallengeResponseAuthentication is an old name for KbdInteractiveAuthentication; use KbdInteractiveAuthentication instead
+sshd_config:3: warning: best practice: KbdInteractiveAuthentication should be "no", got "yes"
+sshd_config:4: warning: KerberosGetAFSToken is not supported by the Debian and Ubuntu openssh-server packages and is ignored; remove it

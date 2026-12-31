@@ -1,0 +1,6 @@
+PasswordAuthentication no
+PasswordAuthentication yes
+Port 22
+Port 2222
+Match User backup
+  PasswordAuthentication no

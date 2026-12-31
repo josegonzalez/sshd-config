@@ -1,0 +1,1 @@
+conf.d/a.conf:1: error: unknown keyword "NotAKeyword"

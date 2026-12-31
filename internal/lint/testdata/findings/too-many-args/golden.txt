@@ -1,0 +1,3 @@
+sshd_config:1: error: Port: expected 1 argument, got 2
+sshd_config:2: error: IPQoS: expected 1 to 2 arguments, got 3
+sshd_config:3: error: ListenAddress: expected an address, optionally followed by "rdomain <domain>"

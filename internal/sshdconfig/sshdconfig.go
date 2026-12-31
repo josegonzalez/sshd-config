@@ -9,12 +9,13 @@ package sshdconfig
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"syscall"
+
+	"sshd-config/internal/ast"
 )
 
 const whitespace = " \t\r\n"
@@ -62,22 +63,33 @@ type Config struct {
 
 // Parse parses the contents of an sshd_config file.
 func Parse(data []byte) *Config {
-	c := &Config{}
-	text := string(data)
-	if text == "" {
-		return c
-	}
-	if strings.HasSuffix(text, "\n") {
-		c.trailingNewline = true
-		text = strings.TrimSuffix(text, "\n")
-	}
-	for i, raw := range strings.Split(text, "\n") {
-		l := parseLine(raw)
-		l.Num = i + 1
+	f := ast.Parse(data)
+	c := &Config{trailingNewline: f.TrailingNewline}
+	for _, n := range f.Lines {
+		l := lineFromNode(n)
+		l.Match = n.Info().Block
 		c.Lines = append(c.Lines, l)
 	}
-	c.renumberMatches()
 	return c
+}
+
+// lineFromNode builds a Line from a parsed line node.
+func lineFromNode(n ast.Node) *Line {
+	info := n.Info()
+	l := &Line{Raw: info.Raw, Num: info.Num}
+	if d, ok := n.(*ast.Directive); ok {
+		fillDirective(l, d)
+	}
+	return l
+}
+
+func fillDirective(l *Line, d *ast.Directive) {
+	l.Keyword = d.Keyword.Text
+	l.Value = d.Value.Text
+	l.Args = d.ArgValues()
+	if d.Err != nil {
+		l.Err = d.Err.Err
+	}
 }
 
 // ReadFile reads and parses the sshd_config file at path.
@@ -237,75 +249,19 @@ func rewriteValue(l *Line, value string) *Line {
 // process_server_config_line does.
 func parseLine(raw string) *Line {
 	l := &Line{Raw: raw}
-	s := strings.TrimRight(raw, whitespace+"\f")
-	s = strings.TrimLeft(s, whitespace)
-	if s == "" || strings.HasPrefix(s, "#") {
-		return l
+	if d := ast.ParseLine(raw); d != nil {
+		fillDirective(l, d)
 	}
-	end := strings.IndexAny(s, whitespace+"=")
-	if end == -1 {
-		l.Keyword = s
-		return l
-	}
-	l.Keyword = s[:end]
-	rest := strings.TrimLeft(s[end:], whitespace)
-	if strings.HasPrefix(rest, "=") {
-		rest = strings.TrimLeft(rest[1:], whitespace)
-	}
-	l.Value = rest
-	l.Args, l.Err = SplitArgs(rest)
 	return l
 }
 
 // ErrQuotes is returned by SplitArgs for unbalanced quotes.
-var ErrQuotes = errors.New("invalid quotes")
+var ErrQuotes = ast.ErrQuotes
 
 // SplitArgs splits an argument string the way sshd's argv_split does with
 // comment termination enabled.
 func SplitArgs(s string) ([]string, error) {
-	var args []string
-	i := 0
-	for i < len(s) {
-		for i < len(s) && strings.IndexByte(" \t\r\n", s[i]) >= 0 {
-			i++
-		}
-		if i >= len(s) {
-			break
-		}
-		if s[i] == '#' {
-			break
-		}
-		var arg strings.Builder
-		var quote byte
-		for ; i < len(s); i++ {
-			ch := s[i]
-			if quote == 0 && strings.IndexByte(" \t\r\n", ch) >= 0 {
-				break
-			}
-			if ch == '\\' && i+1 < len(s) {
-				next := s[i+1]
-				if next == '\'' || next == '"' || next == '\\' || (quote == 0 && next == ' ') {
-					arg.WriteByte(next)
-					i++
-					continue
-				}
-			}
-			if quote != 0 && ch == quote {
-				quote = 0
-				continue
-			}
-			if quote == 0 && (ch == '"' || ch == '\'') {
-				quote = ch
-				continue
-			}
-			arg.WriteByte(ch)
-		}
-		if quote != 0 {
-			return args, ErrQuotes
-		}
-		args = append(args, arg.String())
-	}
-	return args, nil
+	return ast.SplitArgs(s)
 }
 
 // WriteFile writes the config to path atomically: the new contents go to a

@@ -1,0 +1,1 @@
+sshd_config:2: error: Subsystem "sftp" is already defined at sshd_config:1

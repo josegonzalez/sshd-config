@@ -1,0 +1,2 @@
+sshd_config:2: error: Ciphers is not allowed inside a Match block
+sshd_config:3: warning: best practice: PasswordAuthentication should be "no", got "yes"

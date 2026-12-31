@@ -1,0 +1,4 @@
+Protocol 2
+UsePrivilegeSeparation sandbox
+ChallengeResponseAuthentication yes
+KerberosGetAFSToken no

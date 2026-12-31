@@ -1,0 +1,6 @@
+sshd_config:1: error: PasswordAuthentication: expected one of yes, no, got "maybe"
+sshd_config:2: error: Port: expected a port number from 1 to 65535, got "70000"
+sshd_config:3: error: LoginGraceTime: expected a time such as 30, 30s, 5m or 1h30m, got "soon"
+sshd_config:4: error: unknown keyword "NotAKeyword"
+sshd_config:5: error: no argument after keyword "Banner"
+sshd_config:6: error: MaxStartups: expected N or start:rate:full (start <= full, rate 1-100), got "10:300:100"
