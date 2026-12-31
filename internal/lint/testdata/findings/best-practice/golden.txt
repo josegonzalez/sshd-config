@@ -1,0 +1,6 @@
+sshd_config:1: warning: best practice: KexAlgorithms should only use sntrup761x25519-sha512@openssh.com,gss-curve25519-sha256-,curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group18-sha512,diffie-hellman-group-exchange-sha256,gss-group16-sha512-,diffie-hellman-group16-sha512; not recommended: diffie-hellman-group14-sha1
+sshd_config:2: warning: best practice: Ciphers should only use chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-gcm@openssh.com,aes128-ctr; not recommended: aes128-cbc
+sshd_config:3: warning: best practice: MACs should only use hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,umac-128-etm@openssh.com; not recommended: hmac-sha1
+sshd_config:4: warning: best practice: HostKey should be one of /etc/ssh/ssh_host_ed25519_key, /etc/ssh/ssh_host_rsa_key, got "/etc/ssh/ssh_host_ecdsa_key"
+sshd_config:5: warning: best practice: PermitRootLogin should be "no", got "prohibit-password"
+sshd_config:6: warning: Ciphers is already set at sshd_config:2; sshd uses the first value

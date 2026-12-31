@@ -18,6 +18,12 @@ make build
 make test
 ```
 
+The `lint` output for each config in `internal/lint/testdata/findings` is compared with the `golden.txt` beside it. After an intended change to the output, rewrite them with:
+
+```shell
+go test ./internal/lint -update
+```
+
 ## usage
 
 ```

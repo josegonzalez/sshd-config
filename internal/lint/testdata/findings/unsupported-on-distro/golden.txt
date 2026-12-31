@@ -1,0 +1,3 @@
+sshd_config:1: error: PerSourcePenalties is not supported on Ubuntu 24.04 LTS (OpenSSH 9.6p1); supported on debian-13, ubuntu-26.04
+sshd_config:2: error: KexAlgorithms: "mlkem768x25519-sha256" is not supported on Ubuntu 24.04 LTS
+sshd_config:3: error: PubkeyAcceptedAlgorithms: "bogus" is not supported on Ubuntu 24.04 LTS

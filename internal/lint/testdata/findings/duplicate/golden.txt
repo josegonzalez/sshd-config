@@ -1,0 +1,1 @@
+sshd_config:2: warning: PasswordAuthentication is already set at sshd_config:1; sshd uses the first value

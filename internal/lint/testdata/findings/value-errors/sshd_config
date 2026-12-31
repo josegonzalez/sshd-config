@@ -1,0 +1,6 @@
+PasswordAuthentication maybe
+Port 70000
+LoginGraceTime soon
+NotAKeyword yes
+Banner
+MaxStartups 10:300:100

@@ -1,0 +1,2 @@
+sshd_config:3: warning: PasswordAuthentication is already set at etc/ssh/sshd_config.d/10-first.conf:1; sshd uses the first value
+match.conf:1: error: Port is not allowed inside a Match block
