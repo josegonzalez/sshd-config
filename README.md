@@ -120,6 +120,10 @@ VS Code needs a generic language server client extension to run it.
 
 An open file named `sshd_config` is an entry point: it is linted from its buffer, with the files it includes, and those included files get findings in the context they are included in (for example inside a `Match` block). Any other open document is linted on its own until an open `sshd_config` includes it. There is no setting that adds entry points for unopened files: open the main `sshd_config` to get findings for the files it includes. Included files that are open are read from their buffers; the rest are read from disk, so a file changed outside the editor is picked up the next time an analysis that reaches it runs (on any open, edit, save or close of a document in it, or a settings change). File watching is not supported.
 
+Besides diagnostics (pushed, or pulled by clients that support it), the server provides completion, hover, definition and declaration, references, document highlights, document and workspace symbols, selection ranges, document links, folding ranges, code actions, formatting, range formatting, on-type formatting, semantic tokens, inlay hints and code lenses. Definition and document links on an `Include` open the files it resolves to whatever their scope, so a client's peek view may show their first lines. Hover on an `Include` lists the resolved file names only. Where a directive is overridden by an earlier one that sshd uses instead, hover, definition, inlay hints and code lenses point to it; clients that show both lenses and inlay hints show that note twice.
+
+Each finding's fixes are offered as quick fixes. `source.fixAll.sshd-config` applies only the safe ones: renaming an old keyword to its current name and deleting lines sshd already ignores. It never changes who can log in, which algorithms are allowed, or which value sshd uses.
+
 Settings come from `initializationOptions` and from `workspace/didChangeConfiguration` or `workspace/configuration` under the `sshd-config` section. A key set by the client overrides the same key from `initializationOptions`; a key the client doesn't set falls back to it.
 
 | Key | Meaning |
@@ -134,3 +138,17 @@ Findings for a file that isn't open are published only when the file is under a 
 Limits: included files over 1 MiB are not read (open buffers aren't capped), and a run follows at most 1,000 include matches, so one analysis reads at most 1,000 MiB from disk. Analyses run one at a time, so an include on a hung mount (such as a dead NFS path) stalls every analysis until it returns, a workspace folder on a hung mount delays settings changes, and opening or saving a document on a hung mount can stall the whole server.
 
 The server exits on any internal error (a panic) rather than keep serving possibly inconsistent state. Clients that restart servers start it again; in Neovim, run `vim.lsp.start` again. A panic caused by a document's content repeats until that content changes.
+
+Not supported:
+
+| Feature | Reason |
+|---|---|
+| File watching (`workspace/didChangeWatchedFiles`) | Included files changed outside the editor are re-read on the next analysis that reaches them. |
+| Workspace pull diagnostics (`workspace/diagnostic`) | Unopened files are pushed, and mixing the two would show findings twice. |
+| `semanticTokens/full/delta` | Files are small and full tokens are cheap. |
+| `textDocument/willSaveWaitUntil` | Format on save is the client's job through formatting. |
+| The `*/resolve` requests | Every item is computed in full up front. |
+| File operations (`workspace/willRenameFiles` and the rest) | A rename arrives as close plus open, which the server already handles. |
+| Work-done progress | Analyses are short and debounced. |
+| Path completion | Listing directories can hang on slow mounts and can't be cancelled; document links and definition on `Include` show the resolved files. |
+| `notebookDocument/*`, `textDocument/inlineCompletion`, rename, signature help, call and type hierarchy, type definition, implementation, document color, linked editing, inline values, monikers | No meaningful mapping in sshd_config. |
