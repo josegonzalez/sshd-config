@@ -1,7 +1,7 @@
 GH_USER ?= josegonzalez
 NAME = sshd-config
 HARDWARE = $(shell uname -m)
-VERSION ?= 0.10.0
+VERSION ?= 0.11.0
 
 GOOS ?= darwin
 GOARCH ?= $(shell go env GOARCH)
