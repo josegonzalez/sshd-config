@@ -4,6 +4,7 @@ HARDWARE = $(shell uname -m)
 VERSION ?= 0.9.1
 
 GOOS ?= darwin
+GOARCH ?= $(shell go env GOARCH)
 
 build:
 	@$(MAKE) build/linux/$(NAME)-amd64
@@ -61,6 +62,9 @@ clean:
 	rm -rf build/*
 
 install:
-	install build/$(GOOS)/sm $(GOPATH)/bin/
+	install build/$(GOOS)/$(NAME)-$(GOARCH) $(GOPATH)/bin/$(NAME)
 
-.PHONY: build release deps clean install
+test:
+	go test ./...
+
+.PHONY: build release deps clean install test

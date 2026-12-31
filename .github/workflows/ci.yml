@@ -26,5 +26,8 @@ jobs:
         with:
           go-version-file: "go.mod"
 
+      - name: Test
+        run: make test
+
       - name: Build
         run: make build
