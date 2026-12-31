@@ -27,7 +27,7 @@ go test ./internal/lint -update
 ## usage
 
 ```
-Usage: sshd-config <command> [<key>] [<value>] [--filename=<filename>] [--distro=<distro>] [--root=<dir>] [--strict]
+Usage: sshd-config <command> [<key>] [<value>] [--filename=<filename>] [--distro=<distro>] [--root=<dir>] [--strict] [--stdio]
        sshd-config -h | --help
        sshd-config -v | --version
 
@@ -42,12 +42,14 @@ Options:
                          A broken include symlink is then a warning, which
                          fails lint only with --strict.
   --strict               Make lint exit non-zero on warnings too.
+  --stdio                Accepted and ignored by lsp, which always uses stdio.
 
 Commands:
    add        Add a value to a key
    get        Get a key's values
    help       Print this help output
    lint       Lint a config against the distro's sshd and best practices
+   lsp        Run a language server on stdin and stdout
    set        Set a value on a key
    unset      Unset all instances of a key
 ```
@@ -103,3 +105,32 @@ Best practices follow the [ssh-audit](https://www.ssh-audit.com/hardening_guides
 - `RequiredRSASize` of at least 3072, where the release supports it
 
 Each finding is printed to stderr as `file:line: severity: message`. `lint` exits non-zero when there are errors, or with `--strict` when there are any findings.
+
+### language server
+
+`sshd-config lsp` runs a language server over stdin and stdout. It takes `--distro` and `--root` like `lint`, and accepts and ignores `--stdio`.
+
+In Neovim:
+
+```lua
+vim.lsp.start({ name = "sshd-config", cmd = { "sshd-config", "lsp" } })
+```
+
+VS Code needs a generic language server client extension to run it.
+
+An open file named `sshd_config` is an entry point: it is linted from its buffer, with the files it includes, and those included files get findings in the context they are included in (for example inside a `Match` block). Any other open document is linted on its own until an open `sshd_config` includes it. There is no setting that adds entry points for unopened files: open the main `sshd_config` to get findings for the files it includes. Included files that are open are read from their buffers; the rest are read from disk, so a file changed outside the editor is picked up the next time an analysis that reaches it runs (on any open, edit, save or close of a document in it, or a settings change). File watching is not supported.
+
+Settings come from `initializationOptions` and from `workspace/didChangeConfiguration` or `workspace/configuration` under the `sshd-config` section. A key set by the client overrides the same key from `initializationOptions`; a key the client doesn't set falls back to it.
+
+| Key | Meaning |
+|---|---|
+| `distro` | Release to lint against. `--distro` wins; an unknown value shows a warning and falls back to detection from `/etc/os-release`, then `any`. |
+| `root` | Like `--root`, which wins. A relative path is resolved against the first workspace folder. |
+| `baseDir` | Directory for relative `Include` paths in documents that aren't files (such as unsaved untitled buffers); defaults to the first workspace folder. Without either, relative includes in them are not followed. |
+| `matchIndent` | 1 to 16 spaces or tabs used to indent `Match` bodies when formatting; unset leaves indentation alone. |
+
+Findings for a file that isn't open are published only when the file is under a workspace folder, the `--root` directory, or the directory of the open `sshd_config` whose analysis reaches it. Settings never widen this. For a file outside that scope, the `Include` that leads to it gets a warning with the number of problems in it instead, without any of its text.
+
+Limits: included files over 1 MiB are not read (open buffers aren't capped), and a run follows at most 1,000 include matches, so one analysis reads at most 1,000 MiB from disk. Analyses run one at a time, so an include on a hung mount (such as a dead NFS path) stalls every analysis until it returns, a workspace folder on a hung mount delays settings changes, and opening or saving a document on a hung mount can stall the whole server.
+
+The server exits on any internal error (a panic) rather than keep serving possibly inconsistent state. Clients that restart servers start it again; in Neovim, run `vim.lsp.start` again. A panic caused by a document's content repeats until that content changes.
