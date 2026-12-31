@@ -39,6 +39,8 @@ Options:
                          Detected from /etc/os-release when not given.
   --root=<dir>           Directory that absolute Include paths are resolved
                          under, for linting a config tree from another host.
+                         A broken include symlink is then a warning, which
+                         fails lint only with --strict.
   --strict               Make lint exit non-zero on warnings too.
 
 Commands:
@@ -81,15 +83,17 @@ Errors are things the release's sshd would refuse, or would misread:
 
 - Unknown keywords, and keywords the release doesn't have yet (for example `RequiredRSASize` on Ubuntu 22.04, or `PerSourcePenalties` before Debian 13)
 - Invalid values: wrong flag values, numbers, times (`30s`, `1h30m`), `MaxStartups` specs, environment names, authentication methods and so on
-- Algorithms the release doesn't support in `Ciphers`, `MACs`, `KexAlgorithms`, `HostKeyAlgorithms`, `PubkeyAcceptedAlgorithms`, `HostbasedAcceptedAlgorithms`, `CASignatureAlgorithms` and `GSSAPIKexAlgorithms`, including `+`, `-` and `^` lists and wildcards
+- Algorithms the release doesn't support in `Ciphers`, `MACs`, `KexAlgorithms`, `HostKeyAlgorithms`, `PubkeyAcceptedAlgorithms`, `HostbasedAcceptedAlgorithms`, `CASignatureAlgorithms` and `GSSAPIKexAlgorithms`, including `+` and `^` lists and wildcards. A `-` list is only checked for `GSSAPIKexAlgorithms`, since sshd doesn't check the names in a `-` list for the others.
 - Keywords that are not allowed inside a `Match` block, and `Match` criteria the release doesn't support
 - A repeated `Subsystem` name on releases that refuse it, unbalanced quotes and missing arguments
+- `Include` problems: an include cycle (reported once at the `Include` that closes it), include files that can't be read, including broken symlinks (a warning with `--root`, since the link may be valid on the target host), and more than 1,000 include matches in one run, after which further includes are not followed
 
 Warnings are things sshd accepts:
 
 - Deprecated or ignored keywords such as `Protocol` and `UsePrivilegeSeparation`, keywords compiled out of the Debian and Ubuntu packages, and old keyword names such as `ChallengeResponseAuthentication`
 - A keyword set again after sshd has already taken its first value, including across included files
 - Values that don't follow best practice
+- Include targets that are not regular files, such as FIFOs or devices, which are not read
 
 Best practices follow the [ssh-audit](https://www.ssh-audit.com/hardening_guides.html) hardening guides and built-in server policies for each release, and are checked against the value sshd will use in the global section and in each `Match` block:
 

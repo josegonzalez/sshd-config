@@ -36,6 +36,8 @@ Options:
                          Detected from /etc/os-release when not given.
   --root=<dir>           Directory that absolute Include paths are resolved
                          under, for linting a config tree from another host.
+                         A broken include symlink is then a warning, which
+                         fails lint only with --strict.
   --strict               Make lint exit non-zero on warnings too.
 
 Commands:

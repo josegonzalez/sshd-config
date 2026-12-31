@@ -1,0 +1,2 @@
+loop.conf:1: error: Include nested too deeply
+loop.conf:2: error: Include nested too deeply

@@ -1,0 +1,3 @@
+Ciphers -bogus,aes128-cbc
+KexAlgorithms -nope
+GSSAPIKexAlgorithms -bogus

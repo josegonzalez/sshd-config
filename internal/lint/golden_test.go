@@ -17,7 +17,19 @@ var goldenMeta = map[string]bool{"golden.txt": true, "distro": true, "options": 
 
 // goldenSetup holds per-case setup run in the copied case directory, for
 // things testdata can't hold (such as broken symlinks).
-var goldenSetup = map[string]func(t *testing.T){}
+var goldenSetup = map[string]func(t *testing.T){
+	"include-broken-symlink":         brokenIncludeSymlink,
+	"include-broken-symlink-no-root": brokenIncludeSymlink,
+}
+
+func brokenIncludeSymlink(t *testing.T) {
+	if err := os.MkdirAll("conf.d", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("missing.conf", filepath.Join("conf.d", "broken.conf")); err != nil {
+		t.Fatal(err)
+	}
+}
 
 // TestGolden lints each testdata/findings/<case>/sshd_config and compares the
 // CLI output with <case>/golden.txt. Run with -update to rewrite them.
