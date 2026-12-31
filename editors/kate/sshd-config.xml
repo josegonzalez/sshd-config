@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE language>
+<!-- Syntax for sshd_config files, following the way sshd splits lines. -->
+<language name="sshd-config" section="Configuration" version="1" kateversion="5.79" extensions="sshd_config" license="MIT">
+  <highlighting>
+    <contexts>
+      <!-- A keyword is expected. -->
+      <context name="Line" attribute="Normal Text" lineEndContext="#stay">
+        <DetectSpaces/>
+        <DetectChar attribute="Comment" context="Comment" char="#"/>
+        <RegExpr attribute="Match" context="Args" String="Match(?=[\s=]|$)" insensitive="true"/>
+        <RegExpr attribute="Keyword" context="Args" String="[A-Za-z][A-Za-z0-9]*"/>
+        <RegExpr attribute="Error" context="Args" String="\S+"/>
+      </context>
+      <!-- Arguments run to the end of the line; a "#" that starts one begins a comment. -->
+      <context name="Args" attribute="Normal Text" lineEndContext="#pop">
+        <DetectSpaces/>
+        <DetectChar attribute="Operator" context="#stay" char="="/>
+        <DetectChar attribute="Comment" context="#pop!Comment" char="#"/>
+        <DetectChar attribute="String" context="Quoted" char="&quot;"/>
+        <RegExpr attribute="Value" context="#stay" String="(yes|no)(?![^\s#])" insensitive="true"/>
+        <RegExpr attribute="Argument" context="#stay" String="[^\s&quot;]+"/>
+      </context>
+      <context name="Quoted" attribute="String" lineEndContext="#pop">
+        <RegExpr attribute="Escape" context="#stay" String="\\."/>
+        <DetectChar attribute="String" context="#pop" char="&quot;"/>
+      </context>
+      <context name="Comment" attribute="Comment" lineEndContext="#pop"/>
+    </contexts>
+    <itemDatas>
+      <itemData name="Normal Text" defStyleNum="dsNormal"/>
+      <itemData name="Comment" defStyleNum="dsComment"/>
+      <itemData name="Keyword" defStyleNum="dsKeyword"/>
+      <itemData name="Match" defStyleNum="dsControlFlow"/>
+      <itemData name="Operator" defStyleNum="dsOperator"/>
+      <itemData name="Argument" defStyleNum="dsString"/>
+      <itemData name="Value" defStyleNum="dsConstant"/>
+      <itemData name="String" defStyleNum="dsString"/>
+      <itemData name="Escape" defStyleNum="dsSpecialChar"/>
+      <itemData name="Error" defStyleNum="dsError"/>
+    </itemDatas>
+  </highlighting>
+  <general>
+    <comments>
+      <comment name="singleLine" start="#"/>
+    </comments>
+    <keywords casesensitive="0"/>
+  </general>
+</language>
