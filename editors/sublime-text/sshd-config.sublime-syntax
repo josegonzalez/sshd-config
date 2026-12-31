@@ -1,0 +1,57 @@
+%YAML 1.2
+---
+# Syntax for sshd_config files, following the way sshd splits lines.
+# See https://www.sublimetext.com/docs/syntax.html
+name: sshd-config
+scope: source.sshd-config
+version: 2
+file_extensions:
+  - sshd_config
+
+contexts:
+  # A keyword is expected.
+  main:
+    - match: '#'
+      scope: punctuation.definition.comment.sshd-config
+      push: comment
+    - match: '(?i:match)(?=[\s=]|$)'
+      scope: keyword.control.match.sshd-config
+      push: args
+    - match: '[A-Za-z][A-Za-z0-9]*'
+      scope: keyword.other.sshd-config
+      push: args
+    - match: '\S+'
+      scope: invalid.illegal.unknown-token.sshd-config
+      push: args
+
+  # Arguments run to the end of the line; a "#" that starts one begins a comment.
+  args:
+    - match: '$\n?'
+      pop: 1
+    - match: '='
+      scope: keyword.operator.assignment.sshd-config
+    - match: '#'
+      scope: punctuation.definition.comment.sshd-config
+      set: comment
+    - match: '"'
+      scope: punctuation.definition.string.begin.sshd-config
+      push: quoted
+    - match: '(?i:yes|no)(?![^\s#])'
+      scope: constant.language.boolean.sshd-config
+    - match: '[^\s"]+'
+      scope: string.unquoted.sshd-config
+
+  quoted:
+    - meta_scope: string.quoted.double.sshd-config
+    - match: '\\.'
+      scope: constant.character.escape.sshd-config
+    - match: '"'
+      scope: punctuation.definition.string.end.sshd-config
+      pop: 1
+    - match: '(?=$\n?)'
+      pop: 1
+
+  comment:
+    - meta_scope: comment.line.number-sign.sshd-config
+    - match: '$\n?'
+      pop: 1

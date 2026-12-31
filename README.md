@@ -110,13 +110,7 @@ Each finding is printed to stderr as `file:line: severity: message`. `lint` exit
 
 `sshd-config lsp` runs a language server over stdin and stdout. It takes `--distro` and `--root` like `lint`, and accepts and ignores `--stdio`.
 
-In Neovim:
-
-```lua
-vim.lsp.start({ name = "sshd-config", cmd = { "sshd-config", "lsp" } })
-```
-
-VS Code needs a generic language server client extension to run it.
+Any editor whose language client can start a command over stdio can use it. The `sshd-config` binary must be on the editor's `PATH`. Configuration for some popular editors is [below](#editor-setup); VS Code needs a generic language server client extension to run it.
 
 An open file named `sshd_config` is an entry point: it is linted from its buffer, with the files it includes, and those included files get findings in the context they are included in (for example inside a `Match` block). Any other open document is linted on its own until an open `sshd_config` includes it. There is no setting that adds entry points for unopened files: open the main `sshd_config` to get findings for the files it includes. Included files that are open are read from their buffers; the rest are read from disk, so a file changed outside the editor is picked up the next time an analysis that reaches it runs (on any open, edit, save or close of a document in it, or a settings change). File watching is not supported.
 
@@ -137,7 +131,7 @@ Findings for a file that isn't open are published only when the file is under a 
 
 Limits: included files over 1 MiB are not read (open buffers aren't capped), and a run follows at most 1,000 include matches, so one analysis reads at most 1,000 MiB from disk. Analyses run one at a time, so an include on a hung mount (such as a dead NFS path) stalls every analysis until it returns, a workspace folder on a hung mount delays settings changes, and opening or saving a document on a hung mount can stall the whole server.
 
-The server exits on any internal error (a panic) rather than keep serving possibly inconsistent state. Clients that restart servers start it again; in Neovim, run `vim.lsp.start` again. A panic caused by a document's content repeats until that content changes.
+The server exits on any internal error (a panic) rather than keep serving possibly inconsistent state. Clients that restart servers start it again; in Neovim, run `:edit` on an sshd_config buffer. A panic caused by a document's content repeats until that content changes.
 
 Not supported:
 
@@ -152,3 +146,137 @@ Not supported:
 | Work-done progress | Analyses are short and debounced. |
 | Path completion | Listing directories can hang on slow mounts and can't be cancelled; document links and definition on `Include` show the resolved files. |
 | `notebookDocument/*`, `textDocument/inlineCompletion`, rename, signature help, call and type hierarchy, type definition, implementation, document color, linked editing, inline values, monikers | No meaningful mapping in sshd_config. |
+
+#### Editor setup
+
+##### Neovim
+
+Neovim detects `sshd_config` and `/etc/ssh/sshd_config.d/*.conf` files as the `sshdconfig` filetype. On Neovim 0.11 and later, add this to `init.lua`:
+
+```lua
+vim.lsp.config("sshd-config", { cmd = { "sshd-config", "lsp" }, filetypes = { "sshdconfig" } })
+vim.lsp.enable("sshd-config")
+```
+
+Drop-in files outside `/etc/ssh` (for example in a repository) are not detected; to treat them as sshd_config too:
+
+```lua
+vim.filetype.add({ pattern = { [".*/sshd_config%.d/.*%.conf"] = "sshdconfig" } })
+```
+
+##### Vim
+
+Vim detects `sshd_config` and `/etc/ssh/sshd_config.d/*.conf` files as the `sshdconfig` filetype. With [vim-lsp](https://github.com/prabirshrestha/vim-lsp):
+
+```vim
+if executable('sshd-config')
+  au User lsp_setup call lsp#register_server({
+    \ 'name': 'sshd-config',
+    \ 'cmd': {server_info->['sshd-config', 'lsp']},
+    \ 'allowlist': ['sshdconfig'],
+    \ })
+endif
+```
+
+With [yegappan/lsp](https://github.com/yegappan/lsp):
+
+```vim
+call LspAddServer([#{name: 'sshd-config', filetype: ['sshdconfig'], path: 'sshd-config', args: ['lsp']}])
+```
+
+With [coc.nvim](https://github.com/neoclide/coc.nvim), in `coc-settings.json`:
+
+```json
+{
+  "languageserver": {
+    "sshd-config": {
+      "command": "sshd-config",
+      "args": ["lsp"],
+      "filetypes": ["sshdconfig"]
+    }
+  }
+}
+```
+
+##### Emacs
+
+Emacs has no major mode for sshd_config files, so define one first:
+
+```elisp
+(define-derived-mode sshd-config-mode prog-mode "sshd-config"
+  (setq-local comment-start "# "))
+(add-to-list 'auto-mode-alist '("/sshd_config\\'" . sshd-config-mode))
+(add-to-list 'auto-mode-alist '("/sshd_config\\.d/[^/]*\\.conf\\'" . sshd-config-mode))
+```
+
+With Eglot, which ships with Emacs 29 and later:
+
+```elisp
+(with-eval-after-load 'eglot
+  (add-to-list 'eglot-server-programs '(sshd-config-mode "sshd-config" "lsp")))
+(add-hook 'sshd-config-mode-hook #'eglot-ensure)
+```
+
+With [lsp-mode](https://github.com/emacs-lsp/lsp-mode):
+
+```elisp
+(with-eval-after-load 'lsp-mode
+  (add-to-list 'lsp-language-id-configuration '(sshd-config-mode . "sshdconfig"))
+  (lsp-register-client
+   (make-lsp-client :new-connection (lsp-stdio-connection '("sshd-config" "lsp"))
+                    :activation-fn (lsp-activate-on "sshdconfig")
+                    :server-id 'sshd-config)))
+(add-hook 'sshd-config-mode-hook #'lsp-deferred)
+```
+
+##### Helix
+
+Add this to `~/.config/helix/languages.toml`:
+
+```toml
+[language-server.sshd-config]
+command = "sshd-config"
+args = ["lsp"]
+
+[[language]]
+name = "sshdconfig"
+scope = "source.sshdconfig"
+file-types = [{ glob = "sshd_config" }, { glob = "sshd_config.d/*.conf" }]
+comment-token = "#"
+language-servers = ["sshd-config"]
+```
+
+##### JetBrains IDEs
+
+Install the [LSP4IJ](https://plugins.jetbrains.com/plugin/23257-lsp4ij) plugin. Then, under Languages & Frameworks > Language Servers, add a new server with the command `sshd-config lsp`, and on its Mappings tab add a file name pattern for `sshd_config`.
+
+##### Kate
+
+Copy [`editors/kate/sshd-config.xml`](editors/kate/sshd-config.xml) into the `org.kde.syntax-highlighting/syntax` folder in your data directory (`~/.local/share` on Linux, `~/Library/Application Support` on macOS, `%LOCALAPPDATA%` on Windows) and restart Kate. Then, under Settings > Configure Kate > LSP Client > User Server Settings, add:
+
+```json
+{
+  "servers": {
+    "sshd-config": {
+      "command": ["sshd-config", "lsp"],
+      "highlightingModeRegex": "^sshd-config$"
+    }
+  }
+}
+```
+
+##### Sublime Text
+
+Copy [`editors/sublime-text/sshd-config.sublime-syntax`](editors/sublime-text/sshd-config.sublime-syntax) into your `Packages/User` folder (Preferences > Browse Packages). Install the [LSP](https://packagecontrol.io/packages/LSP) package, then under Preferences > Package Settings > LSP > Settings add:
+
+```json
+{
+  "clients": {
+    "sshd-config": {
+      "enabled": true,
+      "command": ["sshd-config", "lsp"],
+      "selector": "source.sshd-config"
+    }
+  }
+}
+```
